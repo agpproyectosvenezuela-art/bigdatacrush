@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Big Data Crush — Aprende Big Data jugando</title>
+<style>
+  :root {
+    --fondo:      #F4F7FB;
+    --panel:      #FFFFFF;
+    --primario:   #1B7FD4;
+    --secundario: #F39C12;
+    --acento:     #27AE60;
+    --error:      #E74C3C;
+    --morado:     #6C5CE7;
+    --texto:      #2C3E50;
+    --texto-suave:#5B6B7A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Inter', 'Open Sans', system-ui, sans-serif;
+    background: linear-gradient(180deg, #EAF2FB 0%, #F4F7FB 40%);
+    color: var(--texto);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px 14px 40px;
+  }
+  h1, h2, h3 { color: var(--texto); }
+  button {
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    min-height: 46px;
+    padding: 10px 20px;
+    font-size: 17px;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  button:active { transform: translateY(2px); }
+  .btn-primario { background: var(--primario); color: #fff; box-shadow: 0 4px 0 #145d9c; }
+  .btn-primario:active { box-shadow: 0 2px 0 #145d9c; }
+  .btn-secundario { background: var(--secundario); color: #fff; box-shadow: 0 4px 0 #b9740c; }
+  .btn-secundario:active { box-shadow: 0 2px 0 #b9740c; }
+  .btn-suave { background: #E4ECF5; color: var(--texto); box-shadow: 0 4px 0 #c3d2e3; }
+  .btn-suave:active { box-shadow: 0 2px 0 #c3d2e3; }
+  .oculto { display: none !important; }
+
+  /* ===== CABECERA ===== */
+  #cabecera {
+    width: 100%; max-width: 1000px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px;
+    margin-bottom: 10px;
+  }
+  #cabecera .titulo { display:flex; align-items:center; gap:10px; }
+  #cabecera .titulo h1 { font-size: 24px; }
+  #cabecera .titulo p { font-size: 13px; color: var(--texto-suave); }
+  #cabecera .acciones { display: flex; gap: 8px; }
+  #cabecera .acciones button { padding: 8px 14px; font-size: 14px; min-height: 38px; }
+
+  /* ===== BARRA GLOBAL DE PROGRESO (mapa) ===== */
+  #progreso-global {
+    width: 100%; max-width: 1000px;
+    background: var(--panel); border-radius: 14px; padding: 10px 16px;
+    display:flex; align-items:center; gap:12px; margin-bottom:12px;
+    box-shadow: 0 2px 6px rgba(30,60,90,0.08);
+    font-size: 15px; font-weight:700; color: var(--texto-suave);
+  }
+  #progreso-global .barra { flex:1; height: 12px; background:#E4ECF5; border-radius: 8px; overflow:hidden; }
+  #progreso-global .relleno { height:100%; background: linear-gradient(90deg,var(--primario),var(--acento)); width:0%; transition: width .5s ease; }
+
+  /* ===== MAPA DE NIVELES ===== */
+  #pantalla-mapa { width: 100%; max-width: 1000px; }
+  #grid-mapa {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 14px;
+    margin-top: 6px;
+  }
+  .nodo-nivel {
+    background: var(--panel);
+    border-radius: 16px;
+    padding: 12px 8px 10px;
+    text-align: center;
+    box-shadow: 0 3px 8px rgba(30,60,90,0.10);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    border: 3px solid transparent;
+    min-height: 132px;
+    justify-content: center;
+  }
+  .nodo-nivel .num { font-size: 13px; font-weight: 800; color: var(--texto-suave); }
+  .nodo-nivel .icono { font-size: 30px; }
+  .nodo-nivel .estrellas-mini { font-size: 14px; letter-spacing: 1px; }
+  .nodo-nivel.actual { border-color: var(--primario); }
+  .nodo-nivel.completado { border-color: var(--acento); }
+  .nodo-nivel.bloqueado { opacity: .5; filter: grayscale(0.6); }
+  .nodo-nivel.bloqueado .icono::after { content: ' 🔒'; }
+  .nodo-nivel:not(.bloqueado) { cursor: pointer; }
+  .nodo-nivel:not(.bloqueado):hover { transform: translateY(-2px); }
+  .nodo-nivel .tema-mini { font-size: 12px; color: var(--texto-suave); line-height:1.2; min-height: 28px; }
+
+  #logros-mapa {
+    margin-top: 18px; background: var(--panel); border-radius: 14px; padding: 14px 16px;
+    box-shadow: 0 2px 6px rgba(30,60,90,0.08);
+  }
+  #logros-mapa h2 { font-size: 17px; margin-bottom: 8px; }
+  .lista-logros { display: flex; gap: 10px; flex-wrap: wrap; }
+  .logro {
+    display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight:700;
+    padding: 7px 12px; border-radius: 20px; background: #EEF3F9; opacity: .5; filter: grayscale(1);
+    transition: all .4s ease;
+  }
+  .logro.desbloqueado { opacity: 1; filter: none; background: #FFF3D6; }
+  .logro .icono-logro { font-size: 18px; }
+
+  /* ===== PANTALLA DE JUEGO ===== */
+  #pantalla-juego { width: 100%; max-width: 620px; }
+  #hud-juego {
+    background: var(--panel); border-radius: 16px; padding: 10px 16px;
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+    box-shadow: 0 2px 8px rgba(30,60,90,0.10); margin-bottom: 8px;
+  }
+  .hud-bloque { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 5px; color: var(--texto-suave); }
+  #hud-juego #marcador-puntos { color: var(--morado); font-size: 19px; }
+  .estrella-nivel { font-size: 20px; opacity: .3; }
+  .estrella-nivel.llena { opacity: 1; }
+
+  #mision-juego {
+    background: #FFF3D6; border-radius: 12px; padding: 10px 14px;
+    font-size: 15px; font-weight: 700; text-align: center; margin-bottom: 8px;
+    color: #7a5b00;
+  }
+  #progreso-objetivo {
+    font-size: 13px; font-weight: 700; text-align:center; color: var(--texto-suave);
+    margin-bottom: 8px; min-height: 18px;
+  }
+
+  #tablero-contenedor {
+    background: var(--panel); border-radius: 18px; padding: 8px;
+    box-shadow: 0 4px 14px rgba(30,60,90,0.14);
+    position: relative;
+  }
+  #tablero {
+    display: grid;
+    gap: 4px;
+    touch-action: none;
+    user-select: none;
+  }
+  .celda {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(20px, 4.2vw, 34px);
+    cursor: pointer;
+    transition: transform .12s ease, opacity .18s ease;
+    border: 2px solid rgba(0,0,0,0.06);
+  }
+  .celda.seleccionada { box-shadow: 0 0 0 3px var(--primario) inset; transform: scale(0.94); }
+  .celda.mal { animation: shake .3s ease; }
+  .celda.limpiando { animation: pop-out .28s ease forwards; }
+  .celda.cayendo { animation: caer .22s ease; }
+  .celda.pista { box-shadow: 0 0 0 4px var(--acento) inset; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  @keyframes pop-out {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.15); opacity: 0; }
+  }
+  @keyframes caer {
+    0% { transform: translateY(-14px); opacity:.4; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+
+  #burbuja-feedback {
+    position: absolute; top: -14px; left: 50%; transform: translateX(-50%) translateY(-14px);
+    padding: 8px 18px; border-radius: 24px; font-size: 15px; font-weight: 800;
+    opacity: 0; pointer-events: none; transition: opacity .22s ease, transform .22s ease;
+    z-index: 20; white-space: nowrap;
+  }
+  #burbuja-feedback.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .feedback-ok { background: var(--acento); color: #fff; }
+  .feedback-pista { background: #FFE08A; color: var(--texto); }
+  .feedback-mal { background: var(--error); color: #fff; }
+
+  #barra-juego { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+
+  /* ===== MODALES ===== */
+  #capa-modal {
+    position: fixed; inset: 0; background: rgba(20,35,55,0.55);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 200;
+  }
+  .modal {
+    background: var(--panel); border-radius: 20px; padding: 24px 22px; max-width: 460px; width: 100%;
+    text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+  }
+  .modal h2 { font-size: 21px; margin-bottom: 10px; }
+  .modal .badge-nivel { display:inline-block; background:#E4ECF5; color:var(--texto-suave); font-size:12px; font-weight:800; padding:4px 10px; border-radius: 12px; margin-bottom:8px; }
+  .modal p { font-size: 15px; line-height: 1.5; color: var(--texto-suave); margin-bottom: 14px; }
+  .modal .mision-modal { background:#FFF3D6; color:#7a5b00; font-weight:700; border-radius:10px; padding:10px; font-size:14px; margin-bottom: 16px; }
+  .modal .estrellas-resultado { font-size: 40px; letter-spacing: 6px; margin: 8px 0 14px; }
+  .modal .estrellas-resultado span { opacity: .25; }
+  .modal .estrellas-resultado span.llena { opacity: 1; animation: pop .4s ease; }
+  @keyframes pop { 0%{transform:scale(1);} 50%{transform:scale(1.4);} 100%{transform:scale(1);} }
+  .modal .dato-curioso { background:#E9F7EF; color:#1e6b3d; border-radius:10px; padding:10px 12px; font-size:13.5px; margin-bottom:16px; text-align:left; }
+  .modal .fila-botones { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+  #notif-logro {
+    position: fixed; top: 16px; right: -380px; width: 300px;
+    background: var(--morado); color: #fff; border-radius: 14px; padding: 12px 16px;
+    font-size: 14.5px; font-weight: 800; box-shadow: 0 8px 18px rgba(0,0,0,0.3);
+    transition: right .5s cubic-bezier(.68,-.55,.27,1.55); z-index: 300;
+  }
+  #notif-logro.visible { right: 16px; }
+
+  footer { margin-top: 22px; font-size: 12px; color: var(--texto-suave); text-align:center; }
+
+  @media (max-width: 600px) {
+    #cabecera .titulo h1 { font-size: 20px; }
+    .celda { font-size: clamp(16px, 6vw, 26px); }
+  }
+</style>
+</head>
+<body>
+
+<div id="cabecera">
+  <div class="titulo">
+    <span style="font-size:34px;">🍬📊</span>
+    <div>
+      <h1>Big Data Crush</h1>
+      <p>Combina datos, descubre qué es el Big Data — Nivel <span id="cab-nivel">1</span> de 20</p>
+    </div>
+  </div>
+  <div class="acciones">
+    <button class="btn-suave" id="btn-sonido">🔊 Sonido</button>
+    <button class="btn-suave" id="btn-reiniciar-todo">🔄 Reiniciar juego</button>
+  </div>
+</div>
+
+<!-- ================= PANTALLA MAPA ================= -->
+<div id="pantalla-mapa">
+  <div id="progreso-global">
+    <span>🎓 Progreso</span>
+    <div class="barra"><div class="relleno" id="barra-progreso-relleno"></div></div>
+    <span id="texto-progreso-global">0 / 20 niveles</span>
+  </div>
+
+  <div id="grid-mapa"></div>
+
+  <div id="logros-mapa">
+    <h2>🏅 Tus medallas</h2>
+    <div class="lista-logros" id="lista-logros"></div>
+  </div>
+</div>
+
+<!-- ================= PANTALLA JUEGO ================= -->
+<div id="pantalla-juego" class="oculto">
+  <div id="hud-juego">
+    <div class="hud-bloque">⭐ Puntos: <span id="marcador-puntos">0</span></div>
+    <div class="hud-bloque" id="bloque-limite"></div>
+    <div class="hud-bloque">
+      <span class="estrella-nivel" data-i="0">⭐</span><span class="estrella-nivel" data-i="1">⭐</span><span class="estrella-nivel" data-i="2">⭐</span>
+    </div>
+  </div>
+  <div id="mision-juego">Tu misión: <span id="texto-mision"></span></div>
+  <div id="progreso-objetivo"></div>
+
+  <div id="tablero-contenedor">
+    <div id="burbuja-feedback"></div>
+    <div id="tablero"></div>
+  </div>
+
+  <div id="barra-juego">
+    <button class="btn-suave" id="btn-mapa">🗺️ Mapa de niveles</button>
+    <button class="btn-suave" id="btn-pista">💡 Pista</button>
+    <button class="btn-secundario" id="btn-reiniciar-nivel">🔄 Reiniciar nivel</button>
+  </div>
+</div>
+
+<div id="capa-modal" class="oculto"></div>
+<div id="notif-logro"></div>
+
+<footer>Hecho para aprender jugando · Ideal para 10-12 años · Sin conexión a internet necesaria</footer>
+
+<script>
+/* ============================================================================
+   BIG DATA CRUSH — motor genérico de match-3 con 20 niveles temáticos
+   ============================================================================ */
+
+/* ---------- PALETA DE COLORES "CANDY" PARA LOS ICONOS ---------- */
+const PALETA = ['#FF6B6B','#4ECDC4','#FFD93D','#6C5CE7','#1B7FD4','#2ECC71','#FF8FA3','#00BFA6','#F39C12','#A29BFE'];
+function coloresDe(offset) {
+  const c = [];
+  for (let i = 0; i < 5; i++) c.push(PALETA[(offset + i) % PALETA.length]);
+  return c;
+}
+
+/* ---------- DEFINICIÓN DE LOS 20 NIVELES ---------- */
+const LEVELS = [
+  { id:1, tema:'¿Qué es un dato?', icons:['📷','💬','🎵','🛒','📍'], colores:coloresDe(0),
+    concepto:'Un dato es cualquier pieza de información: una foto, un mensaje, una canción que escuchas, algo que compras. ¡Todo lo que haces genera datos!',
+    mision:'Combina datos y junta 300 puntos.', tipo:'puntos', objetivo:300, moves:24, grid:6, puntosMeta:300,
+    dato:'¿Sabías que...? Cada vez que mandas un mensaje o tomas una foto, ¡ya creaste un dato nuevo!' },
+
+  { id:2, tema:'Fuentes de datos', icons:['📱','💻','📺','⌚','🚗'], colores:coloresDe(1),
+    concepto:'Los datos vienen de muchos lugares: celulares, computadoras, relojes inteligentes... ¡hasta los carros generan datos!',
+    mision:'Recolecta 10 datos de 📱 celulares.', tipo:'recolecta', iconObjetivo:0, objetivo:10, moves:22, grid:6, puntosMeta:320,
+    dato:'¿Sabías que...? Un celular puede generar cientos de datos al día: ubicación, fotos, mensajes y más.' },
+
+  { id:3, tema:'¿Qué es el Big Data?', icons:['📦','🌐','💾','📊','🔢'], colores:coloresDe(2),
+    concepto:'Big Data significa "datos grandes": tantos datos, tan rápidos y tan variados, que las computadoras normales no alcanzan a manejarlos solas.',
+    mision:'Activa el centro de Big Data con 400 puntos.', tipo:'puntos', objetivo:400, moves:24, grid:6, puntosMeta:400,
+    dato:'¿Sabías que...? Cada día se generan tantos datos en el mundo que llenarían millones de bibliotecas.' },
+
+  { id:4, tema:'Volumen: ¡toneladas de datos!', icons:['📦','📷','🎬','💬','🗂️'], colores:coloresDe(3),
+    concepto:'Cada minuto el mundo entero sube millones de fotos, videos y mensajes. A esa cantidad enorme la llamamos VOLUMEN.',
+    mision:'Junta 550 puntos para medir el volumen.', tipo:'puntos', objetivo:550, moves:26, grid:7, puntosMeta:550,
+    dato:'¿Sabías que...? Se calcula que cada minuto se suben más de 500 horas de video a internet en todo el mundo.' },
+
+  { id:5, tema:'Velocidad: datos que no paran', icons:['⚡','📡','💬','🔄','📈'], colores:coloresDe(4),
+    concepto:'Las redes sociales reciben miles de mensajes por segundo. Los datos llegan tan rápido que hay que analizarlos al instante: eso es VELOCIDAD.',
+    mision:'Junta 380 puntos antes de que se acabe el tiempo.', tipo:'tiempo', objetivo:380, segundos:50, grid:7, puntosMeta:380,
+    dato:'¿Sabías que...? Cada segundo se envían miles de mensajes en redes sociales alrededor del mundo.' },
+
+  { id:6, tema:'Variedad: datos de todo tipo', icons:['📝','🖼️','🎬','🎧','🔢'], colores:coloresDe(5),
+    concepto:'El Big Data no es solo números: también son textos, imágenes, videos y sonidos, todos mezclados. Eso es VARIEDAD.',
+    mision:'Recolecta al menos 4 datos de cada tipo (texto, imagen, video, audio y números).', tipo:'variedad', minCada:4, moves:26, grid:7, puntosMeta:450,
+    dato:'¿Sabías que...? Una sola aplicación puede manejar fotos, videos, textos y sonidos, todos al mismo tiempo.' },
+
+  { id:7, tema:'Veracidad: ¡cuidado con lo falso!', icons:['✅','📄','🔎','🔒','🐛'], colores:coloresDe(6),
+    concepto:'No todos los datos son ciertos: a veces hay errores o datos falsos (🐛). Antes de confiar en ellos hay que revisarlos. Eso es VERACIDAD.',
+    mision:'Limpia 10 datos falsos 🐛 del sistema.', tipo:'limpieza', iconFalso:4, objetivo:10, moves:26, grid:7, puntosMeta:500,
+    dato:'¿Sabías que...? Los científicos de datos dedican mucho tiempo solo a revisar si la información es verdadera.' },
+
+  { id:8, tema:'Valor: convertir datos en decisiones', icons:['💡','📈','🎯','📊','💬'], colores:coloresDe(7),
+    concepto:'Tener muchos datos no sirve de nada si no los usamos para decidir algo útil, como recomendar una película. Eso es el VALOR de los datos.',
+    mision:'Genera ideas de valor: junta 650 puntos.', tipo:'puntos', objetivo:650, moves:26, grid:7, puntosMeta:650,
+    dato:'¿Sabías que...? Las plataformas de streaming usan tus datos para recomendarte series que te podrían gustar.' },
+
+  { id:9, tema:'Repaso: las 5 V del Big Data', icons:['📦','⚡','🔀','✅','💡'], colores:coloresDe(8),
+    concepto:'Volumen, Velocidad, Variedad, Veracidad y Valor: las 5 V que hacen que el Big Data sea tan especial y tan útil.',
+    mision:'Demuestra que entendiste las 5 V: junta 750 puntos.', tipo:'puntos', objetivo:750, moves:28, grid:7, puntosMeta:750,
+    dato:'¿Sabías que...? Algunos expertos ya hablan de una 6ª V: la Visualización, mostrar los datos con gráficos claros.' },
+
+  { id:10, tema:'¿Dónde viven los datos?', icons:['🖥️','☁️','🗄️','🔌','📶'], colores:coloresDe(9),
+    concepto:'Los datos se guardan en servidores, como bibliotecas gigantes conectadas a internet. A ese conjunto de servidores le llamamos "la nube".',
+    mision:'Recolecta 14 datos guardados en la ☁️ nube.', tipo:'recolecta', iconObjetivo:1, objetivo:14, moves:26, grid:7, puntosMeta:700,
+    dato:'¿Sabías que...? "La nube" no está en el cielo: son edificios enormes llenos de computadoras llamados centros de datos.' },
+
+  { id:11, tema:'Bases de datos: todo organizado', icons:['🗂️','📋','🔑','📊','🧮'], colores:coloresDe(0),
+    concepto:'Una base de datos guarda la información ordenada en tablas, como un fichero gigante y muy rápido de buscar.',
+    mision:'Organiza la base de datos: junta 750 puntos.', tipo:'puntos', objetivo:750, moves:26, grid:7, puntosMeta:750,
+    dato:'¿Sabías que...? Una base de datos puede guardar los datos de millones de personas y encontrar uno en segundos.' },
+
+  { id:12, tema:'Limpieza de datos', icons:['🧹','📄','🔍','📊','👯'], colores:coloresDe(1),
+    concepto:'Antes de analizar los datos hay que limpiarlos: quitar duplicados (👯), errores y datos basura. ¡Los científicos de datos limpian mucho!',
+    mision:'Limpia 14 datos duplicados 👯.', tipo:'limpieza', iconFalso:4, objetivo:14, moves:26, grid:7, puntosMeta:780,
+    dato:'¿Sabías que...? Se dice que los científicos de datos pasan hasta un 80% de su tiempo solo limpiando datos.' },
+
+  { id:13, tema:'Patrones ocultos', icons:['🔍','📈','🧩','🔢','📊'], colores:coloresDe(2),
+    concepto:'Con tantos datos juntos podemos encontrar patrones: cosas que se repiten y nos ayudan a predecir lo que pasará después.',
+    mision:'Descubre patrones: junta 800 puntos.', tipo:'puntos', objetivo:800, moves:26, grid:8, puntosMeta:800,
+    dato:'¿Sabías que...? Analizando patrones de compra, las tiendas pueden saber qué productos poner cerca en sus pasillos.' },
+
+  { id:14, tema:'Algoritmos: pasos ordenados', icons:['➡️','🔁','⚙️','✅','🔢'], colores:coloresDe(3),
+    concepto:'Un algoritmo es una receta de pasos que la computadora sigue, en orden, para analizar los datos muy rápido.',
+    mision:'Sigue el algoritmo: junta 900 puntos antes de que acabe el tiempo.', tipo:'tiempo', objetivo:900, segundos:55, grid:8, puntosMeta:900,
+    dato:'¿Sabías que...? La palabra "algoritmo" viene del nombre de un matemático persa, Al-Juarismi.' },
+
+  { id:15, tema:'La Inteligencia Artificial aprende de datos', icons:['🤖','🧠','💾','📷','🎙️'], colores:coloresDe(4),
+    concepto:'La inteligencia artificial "aprende" mostrándole muchísimos datos, igual que tú aprendes practicando una y otra vez.',
+    mision:'Entrena a la IA: junta 950 puntos.', tipo:'puntos', objetivo:950, moves:28, grid:8, puntosMeta:950,
+    dato:'¿Sabías que...? Para reconocer un gato en una foto, una IA tuvo que "ver" millones de fotos de gatos antes.' },
+
+  { id:16, tema:'Big Data en redes sociales', icons:['❤️','👍','💬','🔄','📸'], colores:coloresDe(5),
+    concepto:'Cada like, comentario o publicación compartida es un dato. Las redes sociales usan Big Data para mostrarte cosas que te podrían gustar.',
+    mision:'Recolecta 18 ❤️ me gusta.', tipo:'recolecta', iconObjetivo:0, objetivo:18, moves:28, grid:8, puntosMeta:1000,
+    dato:'¿Sabías que...? Las redes sociales analizan qué publicaciones te gustan para decidir qué mostrarte después.' },
+
+  { id:17, tema:'Big Data y el clima', icons:['🌡️','🌧️','☀️','💨','🌪️'], colores:coloresDe(6),
+    concepto:'Miles de sensores meteorológicos mandan datos todo el tiempo para poder predecir si mañana lloverá o hará sol.',
+    mision:'Predice el clima: junta 1000 puntos antes de que acabe el tiempo.', tipo:'tiempo', objetivo:1000, segundos:60, grid:8, puntosMeta:1000,
+    dato:'¿Sabías que...? Los satélites meteorológicos envían datos del clima a la Tierra cada pocos minutos.' },
+
+  { id:18, tema:'Big Data y la salud', icons:['⌚','❤️','🏥','💊','⚠️'], colores:coloresDe(7),
+    concepto:'Los relojes inteligentes y los hospitales generan datos de salud que ayudan a detectar enfermedades a tiempo. Pero hay que vigilar los datos con errores (⚠️).',
+    mision:'Limpia 16 datos médicos con error ⚠️.', tipo:'limpieza', iconFalso:4, objetivo:16, moves:28, grid:8, puntosMeta:1050,
+    dato:'¿Sabías que...? Algunos hospitales usan Big Data para predecir brotes de enfermedades antes de que se extiendan.' },
+
+  { id:19, tema:'Privacidad: cuida tus datos', icons:['🔒','🛡️','🔑','🙈','👀'], colores:coloresDe(8),
+    concepto:'Tus datos son tuyos. Hay datos que quedan expuestos sin protección (👀) y hay que "encerrarlos" cuidando contraseñas y lo que compartes.',
+    mision:'Protege 16 datos expuestos 👀.', tipo:'limpieza', iconFalso:4, objetivo:16, moves:28, grid:8, puntosMeta:1100,
+    dato:'¿Sabías que...? Nunca debes compartir tu contraseña con nadie, ni siquiera con un amigo.' },
+
+  { id:20, tema:'Gran reto: Científico de Datos', icons:['📊','🤖','☁️','🔒','🦠'], colores:coloresDe(9),
+    concepto:'¡Llegaste al reto final! Usa todo lo que aprendiste: junta muchos puntos Y limpia los datos corruptos (🦠) para graduarte como Científico o Científica de Datos.',
+    mision:'Junta 1200 puntos Y limpia 10 datos corruptos 🦠.', tipo:'boss', objetivoPuntos:1200, objetivoLimpieza:10, iconFalso:4, moves:32, grid:8, puntosMeta:1400,
+    dato:'¿Sabías que...? Ser Científico de Datos es una de las profesiones más buscadas del mundo hoy en día.' },
+];
+
+/* ---------- LOGROS GLOBALES ---------- */
+const LOGROS = {
+  primerCombo:    { nombre: '¡Primer Combo!',        icono: '🎯', desbloqueado: false },
+  cadenaLoca:     { nombre: 'Reacción en Cadena',     icono: '🔥', desbloqueado: false },
+  detectiveDatos: { nombre: 'Detective de Datos',     icono: '🕵️', desbloqueado: false },
+  coleccionista:  { nombre: 'Coleccionista de Estrellas', icono: '🌟', desbloqueado: false },
+  cientificoDatos:{ nombre: 'Científico de Datos',    icono: '🎓', desbloqueado: false },
+};
+
+/* ---------- ESTADO GLOBAL (en memoria) ---------- */
+const estadoGlobal = {
+  nivelActualId: 1,
+  desbloqueados: [1],
+  estrellasPorNivel: {},   // {id: [bool,bool,bool]}
+  totalFalsosLimpiados: 0,
+  sonido: true,
+};
+
+/* ---------- SONIDO (Web Audio API, sin archivos) ---------- */
+let ctxAudio = null;
+function tono(frecuencia, duracion) {
+  if (!estadoGlobal.sonido) return;
+  try {
+    ctxAudio = ctxAudio || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctxAudio.createOscillator();
+    const gan = ctxAudio.createGain();
+    osc.frequency.value = frecuencia;
+    osc.type = 'sine';
+    osc.connect(gan); gan.connect(ctxAudio.destination);
+    gan.gain.setValueAtTime(0.15, ctxAudio.currentTime);
+    gan.gain.exponentialRampToValueAtTime(0.01, ctxAudio.currentTime + duracion);
+    osc.start(); osc.stop(ctxAudio.currentTime + duracion);
+  } catch (e) { /* audio no disponible, seguimos sin sonido */ }
+}
+document.getElementById('btn-sonido').addEventListener('click', () => {
+  estadoGlobal.sonido = !estadoGlobal.sonido;
+  document.getElementById('btn-sonido').textContent = estadoGlobal.sonido ? '🔊 Sonido' : '🔇 Silencio';
+});
+
+/* ============================================================================
+   PANTALLA MAPA
+   ============================================================================ */
+function estrellasNivel(id) {
+  return estadoGlobal.estrellasPorNivel[id] || [false, false, false];
+}
+
+function renderMapa() {
+  const cont = document.getElementById('grid-mapa');
+  cont.innerHTML = '';
+  LEVELS.forEach(lvl => {
+    const desbloqueado = estadoGlobal.desbloqueados.includes(lvl.id);
+    const estrellas = estrellasNivel(lvl.id);
+    const completado = estrellas[0];
+    const div = document.createElement('div');
+    div.className = 'nodo-nivel' + (desbloqueado ? '' : ' bloqueado') + (completado ? ' completado' : '') + (lvl.id === estadoGlobal.nivelActualId ? ' actual' : '');
+    const mini = desbloqueado ? '⭐'.repeat(estrellas.filter(Boolean).length) + '☆'.repeat(3 - estrellas.filter(Boolean).length) : '';
+    div.innerHTML =
+      '<div class="num">Nivel ' + lvl.id + '</div>' +
+      '<div class="icono">' + lvl.icons[0] + '</div>' +
+      '<div class="tema-mini">' + lvl.tema + '</div>' +
+      '<div class="estrellas-mini">' + mini + '</div>';
+    if (desbloqueado) {
+      div.addEventListener('click', () => abrirConceptoNivel(lvl.id));
+    }
+    cont.appendChild(div);
+  });
+
+  const totalCompletados = LEVELS.filter(l => estrellasNivel(l.id)[0]).length;
+  document.getElementById('texto-progreso-global').textContent = totalCompletados + ' / 20 niveles';
+  document.getElementById('barra-progreso-relleno').style.width = (totalCompletados / 20 * 100) + '%';
+  document.getElementById('cab-nivel').textContent = estadoGlobal.nivelActualId;
+  renderLogros();
+}
+
+function renderLogros() {
+  const cont = document.getElementById('lista-logros');
+  cont.innerHTML = '';
+  for (const clave in LOGROS) {
+    const l = LOGROS[clave];
+    const div = document.createElement('div');
+    div.className = 'logro' + (l.desbloqueado ? ' desbloqueado' : '');
+    div.innerHTML = '<span class="icono-logro">' + l.icono + '</span><span>' + (l.desbloqueado ? l.nombre : '???') + '</span>';
+    cont.appendChild(div);
+  }
+}
+
+function desbloquearLogro(clave) {
+  const l = LOGROS[clave];
+  if (!l || l.desbloqueado) return;
+  l.desbloqueado = true;
+  renderLogros();
+  const n = document.getElementById('notif-logro');
+  n.innerHTML = l.icono + ' ¡Medalla desbloqueada!<br>' + l.nombre;
+  n.classList.add('visible');
+  tono(880, 0.25);
+  clearTimeout(n._t);
+  n._t = setTimeout(() => n.classList.remove('visible'), 2800);
+}
+
+function revisarLogroColeccionista() {
+  const nivelesCon3 = LEVELS.filter(l => estrellasNivel(l.id)[2]).length;
+  if (nivelesCon3 >= 5) desbloquearLogro('coleccionista');
+}
+
+/* ---------- MODAL: CONCEPTO DE NIVEL ---------- */
+function abrirConceptoNivel(id) {
+  const lvl = LEVELS.find(l => l.id === id);
+  estadoGlobal.nivelActualId = id;
+  const capa = document.getElementById('capa-modal');
+  capa.innerHTML =
+    '<div class="modal">' +
+      '<div class="badge-nivel">Nivel ' + lvl.id + ' de 20</div>' +
+      '<h2>' + lvl.icons[0] + ' ' + lvl.tema + '</h2>' +
+      '<p>' + lvl.concepto + '</p>' +
+      '<div class="mision-modal">🎯 Tu misión: ' + lvl.mision + '</div>' +
+      '<div class="fila-botones">' +
+        '<button class="btn-suave" id="modal-cerrar">🗺️ Volver al mapa</button>' +
+        '<button class="btn-primario" id="modal-jugar">▶️ ¡A jugar!</button>' +
+      '</div>' +
+    '</div>';
+  capa.classList.remove('oculto');
+  document.getElementById('modal-jugar').addEventListener('click', () => {
+    capa.classList.add('oculto');
+    iniciarNivel(id);
+  });
+  document.getElementById('modal-cerrar').addEventListener('click', () => {
+    capa.classList.add('oculto');
+  });
+}
+
+document.getElementById('btn-reiniciar-todo').addEventListener('click', () => {
+  const capa = document.getElementById('capa-modal');
+  capa.innerHTML =
+    '<div class="modal">' +
+      '<h2>🔄 ¿Reiniciar todo el juego?</h2>' +
+      '<p>Perderás las estrellas y medallas que ya ganaste. Empezarás otra vez desde el Nivel 1.</p>' +
+      '<div class="fila-botones">' +
+        '<button class="btn-suave" id="cancelar-reinicio">Cancelar</button>' +
+        '<button class="btn-secundario" id="confirmar-reinicio">Sí, reiniciar</button>' +
+      '</div>' +
+    '</div>';
+  capa.classList.remove('oculto');
+  document.getElementById('cancelar-reinicio').addEventListener('click', () => capa.classList.add('oculto'));
+  document.getElementById('confirmar-reinicio').addEventListener('click', () => {
+    estadoGlobal.nivelActualId = 1;
+    estadoGlobal.desbloqueados = [1];
+    estadoGlobal.estrellasPorNivel = {};
+    estadoGlobal.totalFalsosLimpiados = 0;
+    for (const c in LOGROS) LOGROS[c].desbloqueado = false;
+    capa.classList.add('oculto');
+    mostrarMapa();
+  });
+});
+
+document.getElementById('btn-mapa').addEventListener('click', () => mostrarMapa());
+
+function mostrarMapa() {
+  document.getElementById('pantalla-juego').classList.add('oculto');
+  document.getElementById('pantalla-mapa').classList.remove('oculto');
+  detenerTemporizador();
+  renderMapa();
+}
+
+/* ============================================================================
+   MOTOR DE JUEGO (match-3 genérico)
+   ============================================================================ */
+let juego = null; // estado del nivel actual
+
+function iniciarNivel(id) {
+  const lvl = LEVELS.find(l => l.id === id);
+  const N = lvl.grid;
+  juego = {
+    lvl, N,
+    board: crearTableroInicial(N, lvl.icons.length),
+    puntos: 0,
+    movesLeft: lvl.moves || null,
+    segundosLeft: lvl.segundos || null,
+    timerId: null,
+    conteoIconos: new Array(lvl.icons.length).fill(0),
+    limpiezaConteo: 0,
+    estrellasGanadas: [false, false, false],
+    seleccion: null,
+    bloqueado: false,
+    primerMatchHecho: false,
+  };
+
+  document.getElementById('pantalla-mapa').classList.add('oculto');
+  document.getElementById('pantalla-juego').classList.remove('oculto');
+  document.getElementById('cab-nivel').textContent = id;
+  document.getElementById('texto-mision').textContent = lvl.mision;
+  document.getElementById('marcador-puntos').textContent = '0';
+  document.querySelectorAll('.estrella-nivel').forEach(e => e.classList.remove('llena'));
+
+  renderLimiteHUD();
+  renderProgresoObjetivo();
+  renderTablero();
+
+  if (lvl.tipo === 'tiempo') iniciarTemporizador();
+}
+
+function crearTableroInicial(N, numIconos) {
+  let board;
+  do {
+    board = [];
+    for (let r = 0; r < N; r++) {
+      const fila = [];
+      for (let c = 0; c < N; c++) fila.push(Math.floor(Math.random() * numIconos));
+      board.push(fila);
+    }
+    quitarMatchesInicial(board, N, numIconos);
+  } while (!hayMovimientosPosibles(board, N));
+  return board;
+}
+
+function quitarMatchesInicial(board, N, numIconos) {
+  let cambiado = true;
+  let intentos = 0;
+  while (cambiado && intentos < 50) {
+    cambiado = false;
+    intentos++;
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (c >= 2 && board[r][c] === board[r][c-1] && board[r][c] === board[r][c-2]) {
+          board[r][c] = Math.floor(Math.random() * numIconos);
+          cambiado = true;
+        }
+        if (r >= 2 && board[r][c] === board[r-1][c] && board[r][c] === board[r-2][c]) {
+          board[r][c] = Math.floor(Math.random() * numIconos);
+          cambiado = true;
+        }
+      }
+    }
+  }
+}
+
+function renderLimiteHUD() {
+  const bloque = document.getElementById('bloque-limite');
+  if (juego.lvl.tipo === 'tiempo') {
+    bloque.innerHTML = '⏱️ Tiempo: <span id="marcador-limite">' + juego.segundosLeft + '</span>s';
+  } else {
+    bloque.innerHTML = '👆 Movimientos: <span id="marcador-limite">' + juego.movesLeft + '</span>';
+  }
+}
+
+function actualizarLimiteHUD() {
+  const el = document.getElementById('marcador-limite');
+  if (!el) return;
+  el.textContent = juego.lvl.tipo === 'tiempo' ? juego.segundosLeft : juego.movesLeft;
+}
+
+function renderProgresoObjetivo() {
+  const lvl = juego.lvl;
+  const el = document.getElementById('progreso-objetivo');
+  if (lvl.tipo === 'recolecta') {
+    el.textContent = lvl.icons[lvl.iconObjetivo] + ' Recolectados: ' + juego.conteoIconos[lvl.iconObjetivo] + ' / ' + lvl.objetivo;
+  } else if (lvl.tipo === 'limpieza') {
+    el.textContent = lvl.icons[lvl.iconFalso] + ' Limpiados: ' + juego.limpiezaConteo + ' / ' + lvl.objetivo;
+  } else if (lvl.tipo === 'variedad') {
+    const partes = lvl.icons.map((ic, i) => ic + ' ' + Math.min(juego.conteoIconos[i], lvl.minCada) + '/' + lvl.minCada);
+    el.textContent = partes.join('   ');
+  } else if (lvl.tipo === 'boss') {
+    el.textContent = '🎯 Puntos: ' + juego.puntos + '/' + lvl.objetivoPuntos + '   🦠 Limpiados: ' + juego.limpiezaConteo + '/' + lvl.objetivoLimpieza;
+  } else {
+    el.textContent = '🎯 Meta: ' + lvl.objetivo + ' puntos';
+  }
+}
+
+function renderTablero() {
+  const cont = document.getElementById('tablero');
+  const N = juego.N;
+  cont.style.gridTemplateColumns = 'repeat(' + N + ', 1fr)';
+  cont.innerHTML = '';
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const val = juego.board[r][c];
+      const div = document.createElement('div');
+      div.className = 'celda';
+      div.dataset.r = r; div.dataset.c = c;
+      div.style.background = juego.lvl.colores[val] + '33';
+      div.style.color = juego.lvl.colores[val];
+      div.textContent = val === null ? '' : juego.lvl.icons[val];
+      div.addEventListener('pointerdown', onPointerDownCelda);
+      cont.appendChild(div);
+    }
+  }
+}
+
+function celdaEl(r, c) {
+  return document.querySelector('.celda[data-r="' + r + '"][data-c="' + c + '"]');
+}
+
+function onPointerDownCelda(ev) {
+  if (juego.bloqueado) return;
+  const r = parseInt(ev.currentTarget.dataset.r, 10);
+  const c = parseInt(ev.currentTarget.dataset.c, 10);
+  document.querySelectorAll('.celda.pista').forEach(e => e.classList.remove('pista'));
+
+  if (!juego.seleccion) {
+    juego.seleccion = { r, c };
+    ev.currentTarget.classList.add('seleccionada');
+    return;
+  }
+  const sel = juego.seleccion;
+  if (sel.r === r && sel.c === c) {
+    ev.currentTarget.classList.remove('seleccionada');
+    juego.seleccion = null;
+    return;
+  }
+  const esAdyacente = (Math.abs(sel.r - r) + Math.abs(sel.c - c)) === 1;
+  document.querySelectorAll('.celda.seleccionada').forEach(e => e.classList.remove('seleccionada'));
+  if (!esAdyacente) {
+    juego.seleccion = { r, c };
+    ev.currentTarget.classList.add('seleccionada');
+    return;
+  }
+  const from = sel, to = { r, c };
+  juego.seleccion = null;
+  intentarSwap(from, to);
+}
+
+function intercambiar(board, a, b) {
+  const tmp = board[a.r][a.c];
+  board[a.r][a.c] = board[b.r][b.c];
+  board[b.r][b.c] = tmp;
+}
+
+async function intentarSwap(a, b) {
+  juego.bloqueado = true;
+  intercambiar(juego.board, a, b);
+  const matches = encontrarMatches(juego.board, juego.N);
+  if (matches.size === 0) {
+    // swap inválido: regresa y avisa
+    intercambiar(juego.board, a, b);
+    renderTablero();
+    const elA = celdaEl(a.r, a.c), elB = celdaEl(b.r, b.c);
+    if (elA) elA.classList.add('mal');
+    if (elB) elB.classList.add('mal');
+    feedback(false, null);
+    tono(180, 0.15);
+    await esperar(320);
+    juego.bloqueado = false;
+    return;
+  }
+  // swap válido: consume un movimiento (si aplica)
+  if (juego.lvl.moves) {
+    juego.movesLeft--;
+    actualizarLimiteHUD();
+  }
+  await resolverTablero();
+  juego.bloqueado = false;
+  revisarFinDeNivel();
+}
+
+function esperar(ms) { return new Promise(res => setTimeout(res, ms)); }
+
+function encontrarMatches(board, N) {
+  const marcados = new Set();
+  for (let r = 0; r < N; r++) {
+    let run = [ {r, c:0} ];
+    for (let c = 1; c <= N; c++) {
+      const mismo = c < N && board[r][c] === board[r][c-1];
+      if (mismo) { run.push({r, c}); }
+      else {
+        if (run.length >= 3) run.forEach(p => marcados.add(p.r + ',' + p.c));
+        run = c < N ? [{r, c}] : [];
+      }
+    }
+  }
+  for (let c = 0; c < N; c++) {
+    let run = [ {r:0, c} ];
+    for (let r = 1; r <= N; r++) {
+      const mismo = r < N && board[r][c] === board[r-1][c];
+      if (mismo) { run.push({r, c}); }
+      else {
+        if (run.length >= 3) run.forEach(p => marcados.add(p.r + ',' + p.c));
+        run = r < N ? [{r, c}] : [];
+      }
+    }
+  }
+  return marcados;
+}
+
+function puntosPorTamano(n) {
+  if (n >= 5) return 80;
+  if (n === 4) return 50;
+  return 30;
+}
+
+async function resolverTablero() {
+  let cadena = 0;
+  while (true) {
+    const N = juego.N;
+    const matches = encontrarMatches(juego.board, N);
+    if (matches.size === 0) break;
+    cadena++;
+
+    // agrupar matches en "líneas" aproximadas contando por valor para puntaje razonable
+    const porValor = {};
+    matches.forEach(clave => {
+      const [r, c] = clave.split(',').map(Number);
+      const v = juego.board[r][c];
+      porValor[v] = (porValor[v] || 0) + 1;
+      juego.conteoIconos[v] = (juego.conteoIconos[v] || 0) + 1;
+      if (juego.lvl.tipo === 'limpieza' && v === juego.lvl.iconFalso) juego.limpiezaConteo++;
+      if (juego.lvl.tipo === 'boss' && v === juego.lvl.iconFalso) juego.limpiezaConteo++;
+    });
+    let ganados = 0;
+    for (const v in porValor) ganados += puntosPorTamano(porValor[v]);
+    if (cadena > 1) ganados += 15 * (cadena - 1);
+    juego.puntos += ganados;
+
+    if (!juego.primerMatchHecho) {
+      juego.primerMatchHecho = true;
+      desbloquearLogro('primerCombo');
+    }
+    if (cadena >= 3) desbloquearLogro('cadenaLoca');
+
+    sumarPuntosHUD(ganados);
+    tono(560 + Math.min(cadena,4) * 60, 0.12);
+
+    // animación de limpieza
+    matches.forEach(clave => {
+      const [r, c] = clave.split(',').map(Number);
+      const el = celdaEl(r, c);
+      if (el) el.classList.add('limpiando');
+    });
+    feedback(true, cadena > 1 ? '¡Reacción en cadena! +' + ganados : null);
+    await esperar(260);
+
+    // marcar null y aplicar gravedad
+    matches.forEach(clave => {
+      const [r, c] = clave.split(',').map(Number);
+      juego.board[r][c] = null;
+    });
+    aplicarGravedad(juego.board, N, juego.lvl.icons.length);
+    renderTablero();
+    renderProgresoObjetivo();
+    await esperar(220);
+  }
+
+  // si no quedan movimientos posibles, mezclar tablero
+  if (!hayMovimientosPosibles(juego.board, juego.N)) {
+    feedback(true, '🔀 ¡Mezclando el tablero!');
+    await esperar(400);
+    juego.board = crearTableroInicial(juego.N, juego.lvl.icons.length);
+    renderTablero();
+  }
+  renderProgresoObjetivo();
+}
+
+function aplicarGravedad(board, N, numIconos) {
+  for (let c = 0; c < N; c++) {
+    const columna = [];
+    for (let r = 0; r < N; r++) if (board[r][c] !== null) columna.push(board[r][c]);
+    const faltan = N - columna.length;
+    const nuevos = [];
+    for (let i = 0; i < faltan; i++) nuevos.push(Math.floor(Math.random() * numIconos));
+    const completa = nuevos.concat(columna);
+    for (let r = 0; r < N; r++) board[r][c] = completa[r];
+  }
+}
+
+function hayMovimientosPosibles(board, N) {
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (c < N - 1) {
+        intercambiar(board, {r,c}, {r,c:c+1});
+        const hay = encontrarMatches(board, N).size > 0;
+        intercambiar(board, {r,c}, {r,c:c+1});
+        if (hay) return true;
+      }
+      if (r < N - 1) {
+        intercambiar(board, {r,c}, {r:r+1,c});
+        const hay = encontrarMatches(board, N).size > 0;
+        intercambiar(board, {r,c}, {r:r+1,c});
+        if (hay) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function encontrarPistaSwap() {
+  const N = juego.N, board = juego.board;
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (c < N - 1) {
+        intercambiar(board, {r,c}, {r,c:c+1});
+        const hay = encontrarMatches(board, N).size > 0;
+        intercambiar(board, {r,c}, {r,c:c+1});
+        if (hay) return [{r,c}, {r,c:c+1}];
+      }
+      if (r < N - 1) {
+        intercambiar(board, {r,c}, {r:r+1,c});
+        const hay = encontrarMatches(board, N).size > 0;
+        intercambiar(board, {r,c}, {r:r+1,c});
+        if (hay) return [{r,c}, {r:r+1,c}];
+      }
+    }
+  }
+  return null;
+}
+
+document.getElementById('btn-pista').addEventListener('click', () => {
+  if (juego.bloqueado) return;
+  const par = encontrarPistaSwap();
+  if (!par) { feedback(true, '¡No hay más jugadas, mezclando! 🔀'); return; }
+  par.forEach(p => { const el = celdaEl(p.r, p.c); if (el) el.classList.add('pista'); });
+  feedback(true, '💡 ¡Prueba ese movimiento!');
+  setTimeout(() => document.querySelectorAll('.celda.pista').forEach(e => e.classList.remove('pista')), 1600);
+});
+
+document.getElementById('btn-reiniciar-nivel').addEventListener('click', () => {
+  if (juego) iniciarNivel(juego.lvl.id);
+});
+
+/* ---------- HUD: puntos y feedback ---------- */
+function sumarPuntosHUD(cant) {
+  const m = document.getElementById('marcador-puntos');
+  m.textContent = juego.puntos;
+  m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
+}
+function feedback(esCorrecto, mensaje) {
+  const b = document.getElementById('burbuja-feedback');
+  if (esCorrecto) {
+    const ok = ['¡Genial! 🌟', '¡Lo lograste! 🎉', '¡Eso es! 👏'];
+    b.textContent = mensaje || ok[Math.floor(Math.random() * ok.length)];
+    b.className = 'feedback-ok';
+  } else {
+    const pista = ['¡Casi! Prueba otra vez 💪', 'Mmm, intenta con otro 🤔', '¡Ya casi! Mira bien 👀'];
+    b.textContent = mensaje || pista[Math.floor(Math.random() * pista.length)];
+    b.className = 'feedback-mal';
+  }
+  b.classList.add('visible');
+  clearTimeout(b._t);
+  b._t = setTimeout(() => b.classList.remove('visible'), 1500);
+}
+
+/* ---------- TEMPORIZADOR (niveles de velocidad) ---------- */
+function iniciarTemporizador() {
+  detenerTemporizador();
+  juego.timerId = setInterval(() => {
+    if (juego.bloqueado) return;
+    juego.segundosLeft--;
+    actualizarLimiteHUD();
+    if (juego.segundosLeft <= 0) {
+      detenerTemporizador();
+      revisarFinDeNivel(true);
+    }
+  }, 1000);
+}
+function detenerTemporizador() {
+  if (juego && juego.timerId) clearInterval(juego.timerId);
+  if (juego) juego.timerId = null;
+}
+
+/* ---------- CONDICIÓN DE VICTORIA / DERROTA ---------- */
+function objetivoCumplido() {
+  const lvl = juego.lvl;
+  if (lvl.tipo === 'puntos' || lvl.tipo === 'tiempo') return juego.puntos >= lvl.objetivo;
+  if (lvl.tipo === 'recolecta') return juego.conteoIconos[lvl.iconObjetivo] >= lvl.objetivo;
+  if (lvl.tipo === 'limpieza') return juego.limpiezaConteo >= lvl.objetivo;
+  if (lvl.tipo === 'variedad') return lvl.icons.every((ic, i) => juego.conteoIconos[i] >= lvl.minCada);
+  if (lvl.tipo === 'boss') return juego.puntos >= lvl.objetivoPuntos && juego.limpiezaConteo >= lvl.objetivoLimpieza;
+  return false;
+}
+
+function revisarFinDeNivel(forzarPorTiempo) {
+  renderProgresoObjetivo();
+  const cumplido = objetivoCumplido();
+  const sinRecursos = (juego.lvl.moves && juego.movesLeft <= 0) || forzarPorTiempo;
+  if (cumplido) {
+    detenerTemporizador();
+    mostrarVictoria();
+  } else if (sinRecursos) {
+    detenerTemporizador();
+    mostrarReintento();
+  }
+}
+
+function calcularEstrellas() {
+  const meta = juego.lvl.puntosMeta;
+  const estrellas = [true, false, false]; // objetivo cumplido = ya hay al menos 1
+  if (juego.puntos >= meta) estrellas[1] = true;
+  if (juego.puntos >= meta * 1.4) estrellas[2] = true;
+  return estrellas;
+}
+
+function mostrarVictoria() {
+  const lvl = juego.lvl;
+  const estrellas = calcularEstrellas();
+  estadoGlobal.estrellasPorNivel[lvl.id] = estrellas;
+  if (lvl.tipo === 'limpieza' || lvl.tipo === 'boss') {
+    estadoGlobal.totalFalsosLimpiados += juego.limpiezaConteo;
+    if (estadoGlobal.totalFalsosLimpiados >= 40) desbloquearLogro('detectiveDatos');
+  }
+  const siguiente = LEVELS.find(l => l.id === lvl.id + 1);
+  if (siguiente && !estadoGlobal.desbloqueados.includes(siguiente.id)) {
+    estadoGlobal.desbloqueados.push(siguiente.id);
+  }
+  if (lvl.id === 20) desbloquearLogro('cientificoDatos');
+  revisarLogroColeccionista();
+
+  estrellas.forEach((llena, i) => { if (llena) document.querySelectorAll('.estrella-nivel')[i].classList.add('llena'); });
+  tono(720, 0.2);
+
+  const capa = document.getElementById('capa-modal');
+  const estrellasHTML = [0,1,2].map(i => '<span class="' + (estrellas[i] ? 'llena' : '') + '">⭐</span>').join('');
+  capa.innerHTML =
+    '<div class="modal">' +
+      '<h2>🎉 ¡Nivel superado!</h2>' +
+      '<div class="estrellas-resultado">' + estrellasHTML + '</div>' +
+      '<p><strong>' + juego.puntos + ' puntos</strong> — ' + lvl.tema + '</p>' +
+      '<div class="dato-curioso">' + lvl.dato + '</div>' +
+      '<div class="fila-botones">' +
+        '<button class="btn-suave" id="v-mapa">🗺️ Mapa</button>' +
+        (siguiente ? '<button class="btn-primario" id="v-siguiente">▶️ Siguiente nivel</button>' : '<button class="btn-primario" id="v-mapa2">🏆 ¡Terminaste el juego!</button>') +
+      '</div>' +
+    '</div>';
+  capa.classList.remove('oculto');
+  document.getElementById('v-mapa').addEventListener('click', () => { capa.classList.add('oculto'); mostrarMapa(); });
+  const v2 = document.getElementById('v-mapa2');
+  if (v2) v2.addEventListener('click', () => { capa.classList.add('oculto'); mostrarMapa(); });
+  const vs = document.getElementById('v-siguiente');
+  if (vs) vs.addEventListener('click', () => { capa.classList.add('oculto'); abrirConceptoNivel(siguiente.id); });
+}
+
+function mostrarReintento() {
+  const lvl = juego.lvl;
+  tono(220, 0.25);
+  const capa = document.getElementById('capa-modal');
+  capa.innerHTML =
+    '<div class="modal">' +
+      '<h2>💪 ¡Casi lo logras!</h2>' +
+      '<p>Te faltó un poco para cumplir la misión de <strong>' + lvl.tema + '</strong>. ¡Inténtalo otra vez, cada intento te acerca más!</p>' +
+      '<div class="mision-modal">🎯 ' + lvl.mision + '</div>' +
+      '<div class="fila-botones">' +
+        '<button class="btn-suave" id="r-mapa">🗺️ Mapa</button>' +
+        '<button class="btn-primario" id="r-reintentar">🔄 Reintentar</button>' +
+      '</div>' +
+    '</div>';
+  capa.classList.remove('oculto');
+  document.getElementById('r-mapa').addEventListener('click', () => { capa.classList.add('oculto'); mostrarMapa(); });
+  document.getElementById('r-reintentar').addEventListener('click', () => { capa.classList.add('oculto'); iniciarNivel(lvl.id); });
+}
+
+/* ---------- ARRANQUE ---------- */
+renderMapa();
+</script>
+</body>
+</html>
